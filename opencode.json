@@ -1,0 +1,12 @@
+{
+  "$schema": "https://opencode.ai/schema.json",
+  "instructions": [
+    "docs/context/01-architecture-overview.md",
+    "docs/context/02-networking-vpn.md",
+    "docs/context/03-iot-ingestion.md",
+    "docs/context/04-streaming-storage.md",
+    "docs/context/05-ml-inference.md",
+    "docs/context/06-serverless-alerting.md",
+    "docs/context/07-automation-cicd.md"
+  ]
+}
