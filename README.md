@@ -1,0 +1,27 @@
+# VitalStream Health
+
+VitalStream simulates a hospital network in GNS3 and connects it to AWS over a redundant Site-to-Site VPN. The lab uses synthetic sensor data to explore how private connectivity supports a cloud telemetry pipeline.
+
+## Current status
+
+The repository contains the architecture and design notes. The GNS3 topology, Terraform deployment, and failover measurements are planned.
+
+## First milestone — VPN and BGP failover
+
+Build a GNS3 lab with a test host and an edge router. Connect the edge router to an AWS VPC over two IPsec tunnels with BGP, then validate connectivity to a private test host in the VPC.
+
+1. Record the status of both tunnels, the BGP neighbors, the learned routes, and the active path.
+2. Send a timestamped test probe from the GNS3 host to the VPC host at a fixed interval.
+3. Disable the active tunnel in the lab and confirm that traffic resumes through the second tunnel.
+4. Record the last successful probe before the interruption, the first successful probe after recovery, and the probe interval. Report the observed interruption and preserve the route and tunnel logs.
+5. Restore the first tunnel and confirm that both sessions recover. Tear down the AWS resources after saving the evidence.
+
+The milestone is complete when both BGP sessions are established and the saved logs show that reachability resumed through the standby tunnel. The observed interruption will be reported after the test.
+
+## Design notes
+
+- [Architecture overview](docs/context/01-architecture-overview.md)
+- [Networking and VPN](docs/context/02-networking-vpn.md)
+- [Infrastructure automation](docs/context/07-automation-cicd.md)
+
+After the networking milestone, the planned telemetry flow is MQTT through AWS IoT Core, streaming and processing, anomaly scoring, and SNS alerts. Each stage can be validated independently with synthetic data.
