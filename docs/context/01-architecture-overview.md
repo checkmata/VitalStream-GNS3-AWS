@@ -26,7 +26,7 @@ Sensor → DNS lookup resolves IoT Core hostname to PrivateLink's private IP (Ro
 - **Hospital CIDR:** 10.10.0.0/16
 - **AWS VPC CIDR:** 10.20.0.0/16 — must never overlap hospital CIDR
 - **Sensor traffic reaches AWS only via IPsec tunnel → VGW → VPC route table → PrivateLink endpoint → IoT Core. No public IoT Core endpoint.**
-- **VPN termination is AWS-managed (Virtual Private Gateway), not self-managed. Two tunnels, active-active, BGP dynamic failover.**
+- **VPN termination uses an AWS Virtual Private Gateway. Both tunnels run BGP, with failover measured between the selected path and the alternate tunnel.**
 - **SageMaker must be a real, deployed real-time endpoint invoked by Lambda, not detection logic embedded directly in Lambda code.**
 - **All code must be real and deployable, but kept explicit and readable — avoid unnecessary abstraction or overly clever Terraform patterns.**
 - **No AWS account is active yet; nothing should assume live deployment has happened.**
@@ -46,5 +46,5 @@ Sensor → DNS lookup resolves IoT Core hostname to PrivateLink's private IP (Ro
 
 - **Phase:** Not yet started — no AWS account active, no infrastructure deployed
 - **GNS3 topology:** Not built yet (manual GUI build planned for Phase 4)
-- **Terraform modules:** Not created yet
+- **Terraform:** The network lab configuration is in `infra/network`.
 - **Ansible playbooks:** Not created yet

@@ -4,11 +4,13 @@ VitalStream simulates a hospital network in GNS3 and connects it to AWS over a r
 
 ## Current status
 
-The repository contains the architecture and design notes. The GNS3 topology, Terraform deployment, and failover measurements are planned.
+The repository contains the architecture notes and the Terraform configuration for a private AWS probe behind a BGP-enabled Site-to-Site VPN. The GNS3 topology, live AWS deployment, and failover measurements are pending.
 
 ## First milestone — VPN and BGP failover
 
 Build a GNS3 lab with a test host and an edge router. Connect the edge router to an AWS VPC over two IPsec tunnels with BGP, then validate connectivity to a private test host in the VPC.
+
+See the [network lab guide](docs/network-lab.md) for addressing, offline Terraform checks, deployment prerequisites, and the failover procedure.
 
 1. Record the status of both tunnels, the BGP neighbors, the learned routes, and the active path.
 2. Send a timestamped test probe from the GNS3 host to the VPC host at a fixed interval.

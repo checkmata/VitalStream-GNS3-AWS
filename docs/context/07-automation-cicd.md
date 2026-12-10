@@ -34,7 +34,7 @@ This domain covers the infrastructure-as-code and configuration management appro
 ## Implementation Status
 
 - **Phase:** Not yet started
-- **Terraform root module:** Not created
+- **Terraform root module:** `infra/network` provisions the first network milestone. It uses local state for the single-operator lab.
 - **Terraform modules:** Not created
 - **Remote state backend:** Not bootstrapped
 - **Ansible inventory:** Not created

@@ -17,11 +17,11 @@ Sensor DNS lookup → resolves IoT Core hostname to PrivateLink's private IP →
 ## Key Constraints
 
 - **Sensor traffic must reach AWS only via IPsec tunnel → VGW → VPC route table → PrivateLink endpoint → IoT Core. No public IoT Core endpoint.**
-- **VPN termination is AWS-managed (Virtual Private Gateway), not self-managed. Two tunnels, active-active, BGP dynamic failover.**
+- **VPN termination uses an AWS Virtual Private Gateway. Both tunnels run BGP. Verify the selected path and failover with the private probe.**
 - **Hospital CIDR:** 10.10.0.0/16
 - **AWS VPC CIDR:** 10.20.0.0/16 — must never overlap hospital CIDR
 - **Region:** eu-west-3
-- **No single point of failure in network path** — dual tunnels, automatic BGP failover
+- **Tunnel redundancy** — the GNS3 edge router and WAN uplink are shared failure points.
 - **Encryption in transit** — IPsec for tunnel, TLS for MQTT
 - **The GNS3 hospital topology is built MANUALLY via the GNS3 GUI by default, then configured with Ansible once it exists (Phase 4).**
 
@@ -39,7 +39,7 @@ There is a separate, OPTIONAL, non-default path documented at `terraform/modules
 
 ## Implementation Status
 
-- **Phase:** Not yet started
+- **Phase:** The [first network milestone](../network-lab.md) has Terraform configuration and an offline test.
 - **GNS3 topology:** Not built yet (manual GUI build planned)
 - **VPN configuration:** Not configured
 - **PrivateLink endpoint:** Not created
