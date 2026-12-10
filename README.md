@@ -31,7 +31,7 @@ The scorer compares each value with a baseline fitted to synthetic measurements.
 
 ## Observed result
 
-In the GNS3 run on 10 December 2026, both BGP sessions established. The gap between the last successful ping before disabling the preferred link and the first successful reply afterward was 0.20 seconds at a 0.2-second probe interval. Twelve MQTT messages arrived over the backup path and generated one alert. After restoration both routers selected the primary path and both verification probes succeeded.
+In the GNS3 run on 10 December 2026, both BGP sessions established. The longest gap between successive ping replies during the primary outage was 6.83 seconds with probes sent every 0.2 seconds. Twelve MQTT messages arrived over the backup path and generated one alert. After restoration both routers selected the primary path and both verification probes succeeded.
 
 ## AWS design and validation
 
