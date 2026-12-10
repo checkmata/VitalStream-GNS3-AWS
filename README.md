@@ -1,31 +1,50 @@
 # VitalStream Health
 
-VitalStream simulates a hospital network in GNS3 and connects it to AWS over a redundant Site-to-Site VPN. The lab uses synthetic sensor data to explore how private connectivity supports a cloud telemetry pipeline.
+A synthetic hospital sensor publishes MQTT readings across a redundant network. The lab tests whether telemetry can reach the receiver after the preferred WAN path fails.
 
-## Current status
+## Reproduce the local exercise
 
-The repository contains the architecture notes and the Terraform configuration for a private AWS probe behind a BGP-enabled Site-to-Site VPN. The GNS3 topology, live AWS deployment, and failover measurements are pending.
+On Windows, import [the topology](lab/gns3/VitalStream.gns3) into GNS3 and start all four nodes. The two Ethernet switches simulate independent WAN paths. Windows Python 3 relays their UDP ports to TAP interfaces in Ubuntu 24.04 under WSL2. The Linux side needs Python 3, iproute2, iputils-ping, BIRD 2, strongSwan charon and swanctl, OpenSSL, Mosquitto and its clients.
 
-## First milestone — VPN and BGP failover
+Run the following from the repository root in PowerShell.
 
-Build a GNS3 lab with a test host and an edge router. Connect the edge router to an AWS VPC over two IPsec tunnels with BGP, then validate connectivity to a private test host in the VPC.
+~~~powershell
+./lab/gns3/run.ps1
+~~~
 
-See the [network lab guide](docs/network-lab.md) for addressing, offline Terraform checks, deployment prerequisites, and the failover procedure.
+Two Linux routers negotiate IKEv2, protect the overlay traffic with ESP and exchange LAN prefixes over BGP. The exercise disables the preferred overlay, checks the next hop on both routers, publishes twelve synthetic readings over the backup path, then restores the preferred path. Each run writes routes, timestamps, packet counters, received messages and a SQLite database under its own evidence directory.
 
-The [local BGP exercise](docs/network-lab.md#run-bgp-failover-locally) uses Linux network namespaces and BIRD to verify two real BGP sessions and traffic recovery. It runs without AWS credentials.
+On Linux the same scenario can use a pair of virtual Ethernet links.
 
-1. Record the status of both tunnels, the BGP neighbors, the learned routes, and the active path.
-2. Send a timestamped test probe from the GNS3 host to the VPC host at a fixed interval.
-3. Disable the active tunnel in the lab and confirm that traffic resumes through the second tunnel.
-4. Record the last successful probe before the interruption, the first successful probe after recovery, and the probe interval. Report the observed interruption and preserve the route and tunnel logs.
-5. Restore the first tunnel and confirm that both sessions recover. Tear down the AWS resources after saving the evidence.
+~~~bash
+sudo env VITALSTREAM_IKE=1 VITALSTREAM_MQTT=1 bash lab/bgp-failover.sh evidence/local-run
+~~~
 
-The milestone is complete when both BGP sessions are established and the saved logs show that reachability resumed through the standby tunnel. The observed interruption will be reported after the test.
+For a telemetry-only demo, install the dependencies in a Python virtual environment and run the loopback broker, publisher and consumer together.
 
-## Design notes
+~~~bash
+python -m pip install -r telemetry/requirements-local.txt
+python telemetry/demo.py --database demo.sqlite
+~~~
 
-- [Architecture overview](docs/context/01-architecture-overview.md)
-- [Networking and VPN](docs/context/02-networking-vpn.md)
-- [Infrastructure automation](docs/context/07-automation-cicd.md)
+The scorer compares each value with a baseline fitted to synthetic measurements. The example injects one reading of 118 bpm to exercise the alert path. This is a networking demonstration using fictional data.
 
-After the networking milestone, the planned telemetry flow is MQTT through AWS IoT Core, streaming and processing, anomaly scoring, and SNS alerts. Each stage can be validated independently with synthetic data.
+## Observed result
+
+In the GNS3 run on 10 December 2026, both BGP sessions established. The gap between the last successful ping before disabling the preferred link and the first successful reply afterward was 0.20 seconds at a 0.2-second probe interval. Twelve MQTT messages arrived over the backup path and generated one alert. After restoration both routers selected the primary path and both verification probes succeeded.
+
+## AWS design and validation
+
+[Terraform](infra/network) describes the VPC, private subnets and BGP-enabled Site-to-Site VPN. [CloudFormation](infra/telemetry/stack.json) describes IoT ingestion, Kinesis, Firehose delivery to S3, Lambda processing, SageMaker inference, DynamoDB storage and SNS alerts. The cloud configuration has been checked offline. Running the local exercises requires no AWS account.
+
+~~~bash
+terraform -chdir=infra/network init -backend=false
+terraform -chdir=infra/network validate
+terraform -chdir=infra/network test
+python telemetry/package.py
+cfn-lint -r eu-west-3 -t infra/telemetry/stack.json
+~~~
+
+For a future deployment, supply the customer gateway's reachable public address and configure the real peer from the VPN connection details. The telemetry stack also needs the VPC and subnet IDs, an artifact bucket containing consumer.zip and model.tar.gz, an ECR inference image built from the telemetry directory, the account-specific IoT data hostname, a registered sensor certificate and an alert email. Private DNS resolution and routing from the sensor to the service endpoints must be verified in that environment. Stream retries can produce duplicate SNS notifications.
+
+See the [network guide](docs/network-lab.md) for addressing and probe interpretation. The [design notes](docs/context/01-architecture-overview.md) describe the original proposal.

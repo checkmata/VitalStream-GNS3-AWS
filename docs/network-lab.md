@@ -51,7 +51,7 @@ Ubuntu 24.04 on WSL 2 with BIRD 2.14 established both sessions. The hospital rou
 
 ### Local ESP tunnel check
 
-Run `sudo bash lab/ipsec-smoke.sh` on Linux with network namespaces, XFRM, OpenSSL, and iputils. The script creates two isolated network stacks and installs temporary AES-GCM security associations with a fresh key per direction. It checks ICMP reachability and verifies that both inbound and outbound ESP packet counters increased on each peer. On Ubuntu 24.04 under WSL, three of three probes succeeded. IKE negotiation and BGP over the encrypted tunnel remain integration milestones.
+Run `sudo bash lab/ipsec-smoke.sh` on Linux with network namespaces, XFRM, OpenSSL, and iputils. The script creates two isolated network stacks and installs temporary AES-GCM security associations with a fresh key per direction. It checks ICMP reachability and verifies that both inbound and outbound ESP packet counters increased on each peer. On Ubuntu 24.04 under WSL, three of three probes succeeded. The combined GNS3 exercise in the README adds IKE negotiation, BGP and MQTT delivery over the backup path.
 
 | Available now | Supplied or verified at deployment |
 | --- | --- |

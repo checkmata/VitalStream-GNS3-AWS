@@ -25,6 +25,7 @@ cleanup() {
     ip netns delete "$hospital" 2>/dev/null || true
     ip netns delete "$cloud" 2>/dev/null || true
     rm -f "$runtime"/{hospital,cloud}.{conf,ctl,pid}
+    rm -f "$runtime"/{hospital,cloud}.{swanctl,strongswan,vici} "$runtime/key" "$runtime/broker.conf"
     rmdir "$runtime"
 }
 trap cleanup EXIT
@@ -49,8 +50,12 @@ link() {
     ip -n "$hospital" link set "$name" up
     ip -n "$cloud" link set "$name" up
 }
-link primary 172.30.1.1 172.30.1.2
-link backup 172.30.2.1 172.30.2.2
+if [[ ${VITALSTREAM_IKE:-0} == 1 ]]; then
+    source "$(dirname "$0")/ike-links.sh"
+else
+    link primary 172.30.1.1 172.30.1.2
+    link backup 172.30.2.1 172.30.2.2
+fi
 
 write_config() {
     local side=$1 asn=$2 peer_asn=$3 local_prefix=$4 remote_prefix=$5 router_id=$6 peer_primary=$7 peer_backup=$8
@@ -68,6 +73,8 @@ protocol kernel {
     };
 }
 protocol bgp primary {
+    hold time 9;
+    keepalive time 3;
     local as $asn;
     neighbor $peer_primary as $peer_asn;
     check link on;
@@ -80,6 +87,8 @@ protocol bgp primary {
     };
 }
 protocol bgp backup {
+    hold time 9;
+    keepalive time 3;
     local as $asn;
     neighbor $peer_backup as $peer_asn;
     check link on;
@@ -145,6 +154,13 @@ sleep 1
 printf 'Primary link disabled at %s\n' "$(date +%s.%N)" | tee "$evidence/05-link-events.txt"
 ip -n "$hospital" link set primary down
 verify_path backup | tee "$evidence/06-backup.txt"
+if [[ ${VITALSTREAM_MQTT:-0} == 1 ]]; then
+    source "$(dirname "$0")/mqtt-backup.sh"
+fi
+if [[ ${VITALSTREAM_IKE:-0} == 1 ]]; then
+    swanctl --list-sas --uri "unix://$runtime/hospital.vici" > "$evidence/06-ike-counters.txt"
+    awk '/^[[:space:]]+(in|out)[[:space:]]/ && $5+0 > 0 {used++} END {exit (used != 4)}' "$evidence/06-ike-counters.txt"
+fi
 
 printf 'Primary link restored at %s\n' "$(date +%s.%N)" | tee -a "$evidence/05-link-events.txt"
 ip -n "$hospital" link set primary up

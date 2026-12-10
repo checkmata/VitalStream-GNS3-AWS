@@ -7,3 +7,7 @@
 crash.log
 crash.*.log
 evidence/
+infra/telemetry/build/
+*.sqlite
+__pycache__/
+.venv/

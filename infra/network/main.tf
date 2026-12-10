@@ -21,15 +21,33 @@ provider "aws" {
 }
 
 resource "aws_vpc" "lab" {
-  cidr_block = "10.20.0.0/16"
-  tags       = { Name = "vitalstream-lab" }
+  enable_dns_hostnames = true
+  cidr_block           = "10.20.0.0/16"
+  tags                 = { Name = "vitalstream-lab" }
 }
 
 resource "aws_subnet" "probe" {
+  availability_zone       = data.aws_availability_zones.lab.names[0]
   vpc_id                  = aws_vpc.lab.id
   cidr_block              = "10.20.1.0/24"
   map_public_ip_on_launch = false
   tags                    = { Name = "vitalstream-probe" }
+}
+
+data "aws_availability_zones" "lab" {
+  state = "available"
+}
+
+resource "aws_subnet" "telemetry" {
+  vpc_id                  = aws_vpc.lab.id
+  availability_zone       = data.aws_availability_zones.lab.names[1]
+  cidr_block              = "10.20.2.0/24"
+  map_public_ip_on_launch = false
+}
+
+resource "aws_route_table_association" "telemetry" {
+  subnet_id      = aws_subnet.telemetry.id
+  route_table_id = aws_route_table.probe.id
 }
 
 resource "aws_route_table" "probe" {

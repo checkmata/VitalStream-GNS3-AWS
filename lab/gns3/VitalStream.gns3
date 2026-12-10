@@ -1,0 +1,157 @@
+{
+  "name": "VitalStream VPN lab",
+  "project_id": "e051485f-203b-483a-a1ef-d048f67757c2",
+  "revision": 9,
+  "version": "2.2.61",
+  "type": "topology",
+  "topology": {
+    "computes": [],
+    "nodes": [
+      {
+        "node_id": "ac22273c-ed82-45db-a032-000000000001",
+        "compute_id": "local",
+        "node_type": "cloud",
+        "name": "Hospital edge (WSL)",
+        "x": -180,
+        "y": 0,
+        "symbol": ":/symbols/cloud.svg",
+        "properties": {
+          "ports_mapping": [
+            {
+              "port_number": 0,
+              "type": "udp",
+              "name": "primary",
+              "lport": 36110,
+              "rport": 36100,
+              "rhost": "127.0.0.1"
+            },
+            {
+              "port_number": 1,
+              "type": "udp",
+              "name": "backup",
+              "lport": 36111,
+              "rport": 36101,
+              "rhost": "127.0.0.1"
+            }
+          ]
+        }
+      },
+      {
+        "node_id": "ac22273c-ed82-45db-a032-000000000002",
+        "compute_id": "local",
+        "node_type": "cloud",
+        "name": "Cloud edge (WSL)",
+        "x": 180,
+        "y": 0,
+        "symbol": ":/symbols/cloud.svg",
+        "properties": {
+          "ports_mapping": [
+            {
+              "port_number": 0,
+              "type": "udp",
+              "name": "primary",
+              "lport": 36112,
+              "rport": 36102,
+              "rhost": "127.0.0.1"
+            },
+            {
+              "port_number": 1,
+              "type": "udp",
+              "name": "backup",
+              "lport": 36113,
+              "rport": 36103,
+              "rhost": "127.0.0.1"
+            }
+          ]
+        }
+      },
+      {
+        "node_id": "f64d3351-1a95-4f34-9062-7c0b396f9f5c",
+        "compute_id": "local",
+        "node_type": "ethernet_switch",
+        "name": "Primary WAN",
+        "x": 0,
+        "y": -80,
+        "symbol": ":/symbols/ethernet_switch.svg",
+        "properties": {}
+      },
+      {
+        "node_id": "35aa617e-94c6-49c4-9e01-79ee1445c8ad",
+        "compute_id": "local",
+        "node_type": "ethernet_switch",
+        "name": "Backup WAN",
+        "x": 0,
+        "y": 80,
+        "symbol": ":/symbols/ethernet_switch.svg",
+        "properties": {}
+      }
+    ],
+    "links": [
+      {
+        "link_id": "1bc6a287-9923-4d64-ba56-8ef2e0853640",
+        "nodes": [
+          {
+            "node_id": "ac22273c-ed82-45db-a032-000000000001",
+            "adapter_number": 0,
+            "port_number": 0
+          },
+          {
+            "node_id": "f64d3351-1a95-4f34-9062-7c0b396f9f5c",
+            "adapter_number": 0,
+            "port_number": 0
+          }
+        ],
+        "suspend": false
+      },
+      {
+        "link_id": "4a085134-ca17-4bb1-a92f-6ca1409814a8",
+        "nodes": [
+          {
+            "node_id": "ac22273c-ed82-45db-a032-000000000002",
+            "adapter_number": 0,
+            "port_number": 0
+          },
+          {
+            "node_id": "f64d3351-1a95-4f34-9062-7c0b396f9f5c",
+            "adapter_number": 0,
+            "port_number": 1
+          }
+        ],
+        "suspend": false
+      },
+      {
+        "link_id": "34dfc1e3-c407-4c17-9a76-f04b7fb889aa",
+        "nodes": [
+          {
+            "node_id": "ac22273c-ed82-45db-a032-000000000001",
+            "adapter_number": 0,
+            "port_number": 1
+          },
+          {
+            "node_id": "35aa617e-94c6-49c4-9e01-79ee1445c8ad",
+            "adapter_number": 0,
+            "port_number": 0
+          }
+        ],
+        "suspend": false
+      },
+      {
+        "link_id": "b4c48db3-bb1c-48f1-aaa0-4b40920fe807",
+        "nodes": [
+          {
+            "node_id": "ac22273c-ed82-45db-a032-000000000002",
+            "adapter_number": 0,
+            "port_number": 1
+          },
+          {
+            "node_id": "35aa617e-94c6-49c4-9e01-79ee1445c8ad",
+            "adapter_number": 0,
+            "port_number": 1
+          }
+        ],
+        "suspend": false
+      }
+    ],
+    "drawings": []
+  }
+}
