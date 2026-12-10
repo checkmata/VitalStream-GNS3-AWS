@@ -14,3 +14,4 @@ __pycache__/
 
 deploy/site.env
 deploy/private/
+deploy/sensor.env

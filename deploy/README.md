@@ -19,3 +19,5 @@ For telemetry, supply the ARN of an active IoT device certificate in the same re
 ## After the demonstration
 
 Preserve evidence first. Empty the telemetry archive and delete the vitalstream-telemetry stack. Wait for deletion before destroying the network with Terraform using the same profile, region and input as deployment. Delete artifact bucket objects including every version and delete marker, remove ECR images, then delete the vitalstream-artifacts stack. Deactivate and remove the device certificate if dedicated to this exercise. Check for remaining resources and charges.
+
+On the sensor, copy deploy/sensor.env.example to deploy/sensor.env and enter the printed IoT hostname and the three local PEM paths. Run ash deploy/publish.sh to verify private DNS and publish the synthetic samples.
