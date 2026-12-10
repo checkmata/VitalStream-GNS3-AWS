@@ -12,6 +12,8 @@ Build a GNS3 lab with a test host and an edge router. Connect the edge router to
 
 See the [network lab guide](docs/network-lab.md) for addressing, offline Terraform checks, deployment prerequisites, and the failover procedure.
 
+The [local BGP exercise](docs/network-lab.md#run-bgp-failover-locally) uses Linux network namespaces and BIRD to verify two real BGP sessions and traffic recovery. It runs without AWS credentials.
+
 1. Record the status of both tunnels, the BGP neighbors, the learned routes, and the active path.
 2. Send a timestamped test probe from the GNS3 host to the VPC host at a fixed interval.
 3. Disable the active tunnel in the lab and confirm that traffic resumes through the second tunnel.

@@ -31,6 +31,31 @@ terraform test
 
 The test uses a mocked AWS provider. It checks BGP mode, private addressing, IMDSv2, and the source CIDR allowed to ping the probe.
 
+## Run BGP failover locally
+
+Use Linux or WSL 2 with `iproute2`, `iputils-ping`, and BIRD 2 available. From the repository root, run:
+
+```sh
+sudo bash lab/bgp-failover.sh
+```
+
+The script creates two isolated routers with the hospital and probe addresses, brings up two eBGP sessions, and verifies the preferred path in both directions. It disables that link, checks that both routers select the backup and that ICMP works, then restores the preferred path. The log directory is `evidence/bgp-local`. The script removes its namespaces and stops its processes on exit.
+
+This local exercise covers BGP policy and convergence over virtual Ethernet links. The GNS3 integration, strongSwan IPsec tunnels, and AWS gateway behavior are covered by the live milestone below.
+
+### Verified run
+
+Ubuntu 24.04 on WSL 2 with BIRD 2.14 established both sessions. The hospital router used `172.30.1.2` before the cut, switched to `172.30.2.2` after the cut, and returned to `172.30.1.2` when the preferred link recovered. The probe router followed the corresponding return path. The continuous ICMP probe showed no missed sequence at the 200 ms sampling interval in this run. This result applies to the local links and timers used by the exercise.
+
+## What can be prepared offline
+
+| Available now | Supplied or verified at deployment |
+| --- | --- |
+| Private CIDRs, lab addresses and customer ASN | Static public IPv4 for the customer gateway or its NAT device and UDP reachability |
+| Terraform configuration and local BGP tests | AWS account access, resource IDs, endpoint addresses, and real route propagation |
+| Router configuration structure and validation procedure | Tunnel peer addresses and parameters from the VPN configuration, including a pre-shared key per tunnel |
+| Synthetic telemetry, application code, and local processing tests | AWS service integration, IAM behavior, and end-to-end measurements |
+
 ## Cloud deployment checklist
 
 1. Confirm you have an AWS sandbox account, a budget for the lab, and a **static public IPv4 address** for the edge or its NAT device. Verify the necessary UDP 500/4500 path for NAT traversal before provisioning. If you lack a suitable public IP, finish the local lab first and decide on a reachable gateway before allocating AWS resources.
