@@ -1,0 +1,19 @@
+AWSTemplateFormatVersion: '2010-09-09'
+Resources:
+  Artifacts:
+    Type: AWS::S3::Bucket
+    Properties:
+      PublicAccessBlockConfiguration:
+        BlockPublicAcls: true
+        BlockPublicPolicy: true
+        IgnorePublicAcls: true
+        RestrictPublicBuckets: true
+      VersioningConfiguration:
+        Status: Enabled
+  Images:
+    Type: AWS::ECR::Repository
+Outputs:
+  Bucket:
+    Value: !Ref Artifacts
+  ImageRepo:
+    Value: !GetAtt Images.RepositoryUri

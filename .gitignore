@@ -11,3 +11,6 @@ infra/telemetry/build/
 *.sqlite
 __pycache__/
 .venv/
+
+deploy/site.env
+deploy/private/

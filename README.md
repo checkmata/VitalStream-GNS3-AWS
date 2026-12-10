@@ -48,3 +48,5 @@ cfn-lint -r eu-west-3 -t infra/telemetry/stack.json
 For a future deployment, supply the customer gateway's reachable public address and configure the real peer from the VPN connection details. The telemetry stack also needs the VPC and subnet IDs, an artifact bucket containing consumer.zip and model.tar.gz, an ECR inference image built from the telemetry directory, the account-specific IoT data hostname, a registered sensor certificate and an alert email. Private DNS resolution and routing from the sensor to the service endpoints must be verified in that environment. Stream retries can produce duplicate SNS notifications.
 
 See the [network guide](docs/network-lab.md) for addressing and probe interpretation. The [design notes](docs/context/01-architecture-overview.md) describe the original proposal.
+
+For a real AWS deployment with the hospital simulated in GNS3, follow the [parameterized deployment guide](deploy/README.md).
