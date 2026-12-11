@@ -1,52 +1,77 @@
 # VitalStream Health
 
-A synthetic hospital sensor publishes MQTT readings across a redundant network. The lab tests whether telemetry can reach the receiver after the preferred WAN path fails.
+What happens to a sensor reading when a hospital loses its primary network link? VitalStream follows a synthetic heart-rate reading from an MQTT publisher to a receiver, then repeats the trip with the primary path down. The hospital and cloud edge both run locally in the GNS3 exercise.
 
-## Reproduce the local exercise
+## How a reading crosses the network
 
-On Windows, import [the topology](lab/gns3/VitalStream.gns3) into GNS3 and start all four nodes. The two Ethernet switches simulate independent WAN paths. Windows Python 3 relays their UDP ports to TAP interfaces in Ubuntu 24.04 under WSL2. The Linux side needs Python 3, iproute2, iputils-ping, BIRD 2, strongSwan charon and swanctl, OpenSSL, Mosquitto and its clients.
+```mermaid
+flowchart LR
+    S["Hospital sensor<br/>10.10.1.10"] --> H["Hospital router<br/>BIRD + strongSwan"]
+    H <-->|"Primary · IPsec + BGP"| A["Primary WAN switch"]
+    H <-->|"Backup · IPsec + BGP"| B["Backup WAN switch"]
+    A <--> C["Cloud-edge router"]
+    B <--> C
+    C --> M["MQTT broker<br/>10.20.1.10"]
+    M --> R["Consumer<br/>SQLite + anomaly scoring"]
+```
 
-Run the following from the repository root in PowerShell.
+The two GNS3 switches give the routers independent paths. IKEv2 negotiates keys for each path, ESP encrypts the traffic, and BGP exchanges routes to the two LANs. Both BGP sessions are established before the test starts. When the primary path disappears, the routers can reach the same destination through the backup. The sensor keeps its MQTT destination throughout.
 
-~~~powershell
-./lab/gns3/run.ps1
-~~~
+## What the failover test shows
 
-Two Linux routers negotiate IKEv2, protect the overlay traffic with ESP and exchange LAN prefixes over BGP. The exercise disables the preferred overlay, checks the next hop on both routers, publishes twelve synthetic readings over the backup path, then restores the preferred path. Each run writes routes, timestamps, packet counters, received messages and a SQLite database under its own evidence directory.
+| Phase | What the lab measures | Result from one GNS3 run |
+| --- | --- | --- |
+| Before the cut | BGP sessions and selected route | Both sessions established. Both routers preferred the primary path. |
+| During the switch | Time between consecutive ping replies, with probes every 0.2 s | Longest observed gap **6.83 s**. |
+| On the backup | Delivery of a fresh batch of synthetic readings | **12 of 12 received**. The injected **118 bpm** reading triggered one alert. |
+| After restoration | Selected route and end-to-end reachability | Both routers returned to the primary path. Both verification probes succeeded. |
 
-On Linux the same scenario can use a pair of virtual Ethernet links.
+The ping stream runs across the interruption. The MQTT batch starts **after** the backup route is selected, so it tests delivery on that path. Each run saves route snapshots, ESP counters, probe timestamps and received readings under its own evidence directory.
 
-~~~bash
-sudo env VITALSTREAM_IKE=1 VITALSTREAM_MQTT=1 bash lab/bgp-failover.sh evidence/local-run
-~~~
+## Try it locally
 
-For a telemetry-only demo, install the dependencies in a Python virtual environment and run the loopback broker, publisher and consumer together.
+**Telemetry only.** From the repository root, run these commands in a Python virtual environment. The demo starts a loopback MQTT broker and prints the alert when the consumer detects the injected reading.
 
-~~~bash
+```bash
 python -m pip install -r telemetry/requirements-local.txt
 python telemetry/demo.py --database demo.sqlite
-~~~
+```
 
-The scorer compares each value with a baseline fitted to synthetic measurements. The example injects one reading of 118 bpm to exercise the alert path. This is a networking demonstration using fictional data.
+**Full GNS3 exercise on Windows.** Import the topology, start all four nodes, then run the launcher from PowerShell. Windows needs Python 3. Ubuntu 24.04 under WSL2 needs Python 3, iproute2, iputils-ping, BIRD 2, strongSwan with charon and swanctl, OpenSSL, Mosquitto and its clients. [GNS3 topology](lab/gns3/VitalStream.gns3) · [Network guide](docs/network-lab.md)
 
-## Observed result
+```powershell
+./lab/gns3/run.ps1
+```
 
-In the GNS3 run on 10 December 2026, both BGP sessions established. The longest gap between successive ping replies during the primary outage was 6.83 seconds with probes sent every 0.2 seconds. Twelve MQTT messages arrived over the backup path and generated one alert. After restoration both routers selected the primary path and both verification probes succeeded.
+On Linux, the same failover scenario can run over virtual Ethernet links.
 
-## AWS design and validation
+```bash
+sudo env VITALSTREAM_IKE=1 VITALSTREAM_MQTT=1 bash lab/bgp-failover.sh evidence/local-run
+```
 
-[Terraform](infra/network) describes the VPC, private subnets and BGP-enabled Site-to-Site VPN. [CloudFormation](infra/telemetry/stack.json) describes IoT ingestion, Kinesis, Firehose delivery to S3, Lambda processing, SageMaker inference, DynamoDB storage and SNS alerts. The cloud configuration has been checked offline. Running the local exercises requires no AWS account.
+## How the AWS deployment fits
 
-~~~bash
+The AWS design keeps the hospital in GNS3 and connects its router to a VPC through AWS Site-to-Site VPN. Terraform defines the network. CloudFormation defines the telemetry services shown below. The templates have passed offline checks. End-to-end validation in an AWS account remains pending.
+
+```mermaid
+flowchart LR
+    H["GNS3 hospital"] -->|"MQTT over VPN"| I["AWS IoT Core"]
+    I --> K["Kinesis Data Streams"]
+    K --> F["Firehose"] --> S["S3 archive"]
+    K --> L["Lambda consumer"]
+    L <-->|"Measurement / score"| M["SageMaker"]
+    L --> D["DynamoDB readings"]
+    L -->|"Anomaly"| N["SNS alert"]
+```
+
+Kinesis feeds two consumers. Firehose archives raw readings in S3. Lambda requests a score from SageMaker, stores the result in DynamoDB and publishes an SNS alert for an anomalous reading. A retried stream record can produce a duplicate notification.
+
+To check the configuration locally, run the following from the repository root. For deployment inputs, private DNS, device certificates and teardown, follow the [AWS deployment guide](deploy/README.md).
+
+```bash
 terraform -chdir=infra/network init -backend=false
 terraform -chdir=infra/network validate
 terraform -chdir=infra/network test
 python telemetry/package.py
-cfn-lint -r eu-west-3 -t infra/telemetry/stack.json
-~~~
-
-For a future deployment, supply the customer gateway's reachable public address and configure the real peer from the VPN connection details. The telemetry stack also needs the VPC and subnet IDs, an artifact bucket containing consumer.zip and model.tar.gz, an ECR inference image built from the telemetry directory, the account-specific IoT data hostname, a registered sensor certificate and an alert email. Private DNS resolution and routing from the sensor to the service endpoints must be verified in that environment. Stream retries can produce duplicate SNS notifications.
-
-See the [network guide](docs/network-lab.md) for addressing and probe interpretation. The [design notes](docs/context/01-architecture-overview.md) describe the original proposal.
-
-For a real AWS deployment with the hospital simulated in GNS3, follow the [parameterized deployment guide](deploy/README.md).
+cfn-lint -r eu-west-3 -t deploy/bootstrap.yaml infra/telemetry/stack.json
+```
