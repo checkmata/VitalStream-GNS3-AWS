@@ -23,10 +23,16 @@ Resources:
         BlockPublicPolicy: true
         IgnorePublicAcls: true
         RestrictPublicBuckets: true
+      VersioningConfiguration:
+        Status: Enabled
       LifecycleConfiguration:
         Rules:
           - Status: Enabled
             ExpirationInDays: 30
+            NoncurrentVersionExpiration:
+              NoncurrentDays: 1
+          - Status: Enabled
+            ExpiredObjectDeleteMarker: true
   AccessPolicy:
     Type: AWS::S3::BucketPolicy
     Properties:
