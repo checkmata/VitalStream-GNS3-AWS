@@ -6,7 +6,10 @@ import socket
 import struct
 import sys
 
-device, local, remote = sys.argv[1:]
+device, side = sys.argv[1:]
+networks = {"primary": ("172.29.1.1", "172.29.1.2"), "backup": ("172.29.2.1", "172.29.2.2")}
+hospital, cloud = networks[device]
+local, remote = {"hospital": (hospital, cloud), "cloud": (cloud, hospital)}[side]
 tap = os.open("/dev/net/tun", os.O_RDWR)
 fcntl.ioctl(tap, 0x400454CA, struct.pack("16sH", device.encode(), 0x1002))
 with socket.socket(socket.AF_INET, socket.SOCK_DGRAM) as sock:

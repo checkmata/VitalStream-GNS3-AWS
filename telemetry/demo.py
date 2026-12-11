@@ -2,13 +2,12 @@
 import argparse
 import asyncio
 import json
-import sqlite3
 
 from amqtt.broker import Broker
 from amqtt.client import MQTTClient
 from model import train
 from records import samples, validate
-from store import initialize, save
+from store import initialize, open_database, save
 
 
 async def run(database, port):
@@ -23,7 +22,7 @@ async def run(database, port):
         await sensor.connect(url)
         model = train()
         alerts = []
-        with sqlite3.connect(database) as db:
+        with open_database(database) as db:
             initialize(db)
             for event in samples():
                 topic = f"hospital/{event['ward']}/{event['device_id']}/vitals"

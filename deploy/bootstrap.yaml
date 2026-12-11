@@ -1,6 +1,7 @@
 AWSTemplateFormatVersion: '2010-09-09'
 Resources:
   Artifacts:
+    DependsOn: AccessPolicy
     Type: AWS::S3::Bucket
     Properties:
       PublicAccessBlockConfiguration:
@@ -8,11 +9,62 @@ Resources:
         BlockPublicPolicy: true
         IgnorePublicAcls: true
         RestrictPublicBuckets: true
+      LoggingConfiguration:
+        DestinationBucketName: !Ref AccessLogs
+        LogFilePrefix: access/artifacts/
       VersioningConfiguration:
         Status: Enabled
+  AccessLogs:
+    Type: AWS::S3::Bucket
+    Properties:
+      # Terminal destination for access logs; self-logging would recurse.
+      PublicAccessBlockConfiguration:
+        BlockPublicAcls: true
+        BlockPublicPolicy: true
+        IgnorePublicAcls: true
+        RestrictPublicBuckets: true
+      LifecycleConfiguration:
+        Rules:
+          - Status: Enabled
+            ExpirationInDays: 30
+  AccessPolicy:
+    Type: AWS::S3::BucketPolicy
+    Properties:
+      Bucket: !Ref AccessLogs
+      PolicyDocument:
+        Version: '2012-10-17'
+        Statement:
+          - Effect: Allow
+            Principal: {Service: logging.s3.amazonaws.com}
+            Action: s3:PutObject
+            Resource: !Sub '${AccessLogs.Arn}/access/*'
+            Condition:
+              StringEquals:
+                aws:SourceAccount: !Ref AWS::AccountId
+          - Effect: Deny
+            Principal: '*'
+            Action: s3:*
+            Resource: [!GetAtt AccessLogs.Arn, !Sub '${AccessLogs.Arn}/*']
+            Condition:
+              Bool: {aws:SecureTransport: 'false'}
+  ArtifactPolicy:
+    Type: AWS::S3::BucketPolicy
+    Properties:
+      Bucket: !Ref Artifacts
+      PolicyDocument:
+        Version: '2012-10-17'
+        Statement:
+          - Effect: Deny
+            Principal: '*'
+            Action: s3:*
+            Resource: [!GetAtt Artifacts.Arn, !Sub '${Artifacts.Arn}/*']
+            Condition:
+              Bool: {aws:SecureTransport: 'false'}
   Images:
     Type: AWS::ECR::Repository
 Outputs:
+  AccessLogBucket:
+    Value: !Ref AccessLogs
   Bucket:
     Value: !Ref Artifacts
   ImageRepo:

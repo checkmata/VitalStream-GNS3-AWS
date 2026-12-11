@@ -56,7 +56,7 @@ for side in hospital cloud; do
     if [[ $side == hospital ]]; then ns=$hospital; local_id=1; peer=2; else ns=$cloud; local_id=2; peer=1; fi
     for index in 1 2; do
         if ((index == 1)); then overlay=primary; else overlay=backup; fi
-        ip netns exec "$ns" python3 "$router_dir/tap_udp.py" "$overlay" "172.29.$index.$local_id" "172.29.$index.$peer" &
+        ip netns exec "$ns" python3 "$router_dir/tap_udp.py" "$overlay" "$side" &
         pids+=("$!")
     done
 done

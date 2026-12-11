@@ -30,6 +30,7 @@ case "${1:-}" in
     aws cloudformation deploy --stack-name vitalstream-artifacts --template-file deploy/bootstrap.yaml
     output() { aws cloudformation describe-stacks --stack-name vitalstream-artifacts --query "Stacks[0].Outputs[?OutputKey=='$1'].OutputValue | [0]" --output text; }
     bucket=$(output Bucket)
+    logs=$(output AccessLogBucket)
     repo=$(output ImageRepo)
     registry=${repo%%/*}
     aws ecr get-login-password | docker login --username AWS --password-stdin "$registry"
@@ -49,7 +50,7 @@ case "${1:-}" in
     net=$(tf output -json telemetry_network)
     args=()
     for key in VpcId PrivateSubnetA PrivateSubnetB; do args+=("$key=$(jq -er --arg k "$key" '.[$k]' <<< "$net")"); done
-    aws cloudformation deploy --stack-name vitalstream-telemetry --template-file infra/telemetry/stack.json --capabilities CAPABILITY_IAM --parameter-overrides "${args[@]}" "ModelKey=$model_key" "ConsumerKey=$consumer_key" "ArtifactBucket=$bucket" "InferenceImage=$repo@$digest" "IoTDataHostname=$hostname" "SensorCertificateArn=$SENSOR_CERTIFICATE_ARN" "AlertEmail=$ALERT_EMAIL"
+    aws cloudformation deploy --stack-name vitalstream-telemetry --template-file infra/telemetry/stack.json --capabilities CAPABILITY_IAM --parameter-overrides "${args[@]}" "ModelKey=$model_key" "ConsumerKey=$consumer_key" "ArtifactBucket=$bucket" "AccessLogBucket=$logs" "InferenceImage=$repo@$digest" "IoTDataHostname=$hostname" "SensorCertificateArn=$SENSOR_CERTIFICATE_ARN" "AlertEmail=$ALERT_EMAIL"
     resolver=$(aws cloudformation describe-stack-resource --stack-name vitalstream-telemetry --logical-resource-id InboundDns --query StackResourceDetail.PhysicalResourceId --output text)
     aws route53resolver list-resolver-endpoint-ip-addresses --resolver-endpoint-id "$resolver" --query 'IpAddresses[].Ip' --output text | tr '\t' '\n' | awk -v h="$hostname" '{print "server=/" h "/" $1}' > deploy/private/vitalstream-dns.conf
     echo "Sensor MQTT hostname: $hostname"

@@ -1,8 +1,17 @@
 import json
 import sqlite3
 import sys
+from pathlib import Path
 from model import score, train
 from records import validate
+
+
+def open_database(filename):
+    if filename == ":memory:":
+        return sqlite3.connect(":memory:")
+    if filename.lower().startswith("file:"):
+        raise ValueError("Supply a local database filename")
+    return sqlite3.connect(str(Path(filename).resolve()), uri=False)
 
 
 def initialize(db):
@@ -23,7 +32,7 @@ def save(db, model, raw):
 
 if __name__ == "__main__":
     model = train()
-    with sqlite3.connect(sys.argv[1]) as db:
+    with open_database(sys.argv[1]) as db:
         initialize(db)
         for raw in sys.stdin:
             alert = save(db, model, raw)

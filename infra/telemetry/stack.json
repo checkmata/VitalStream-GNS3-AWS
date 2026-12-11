@@ -11,8 +11,14 @@
     "PrivateSubnetB": {
       "Type": "String"
     },
-    "ModelKey": {"Type": "String", "Default": "model.tar.gz"},
-    "ConsumerKey": {"Type": "String", "Default": "consumer.zip"},
+    "ModelKey": {
+      "Type": "String",
+      "Default": "model.tar.gz"
+    },
+    "ConsumerKey": {
+      "Type": "String",
+      "Default": "consumer.zip"
+    },
     "ArtifactBucket": {
       "Type": "String"
     },
@@ -28,6 +34,9 @@
     "AlertEmail": {
       "Type": "String",
       "Default": ""
+    },
+    "AccessLogBucket": {
+      "Type": "String"
     }
   },
   "Conditions": {
@@ -73,6 +82,15 @@
               }
             }
           ]
+        },
+        "LoggingConfiguration": {
+          "DestinationBucketName": {
+            "Ref": "AccessLogBucket"
+          },
+          "LogFilePrefix": "access/archive/"
+        },
+        "VersioningConfiguration": {
+          "Status": "Enabled"
         }
       }
     },
@@ -104,7 +122,9 @@
     },
     "Alerts": {
       "Type": "AWS::SNS::Topic",
-      "Properties": {}
+      "Properties": {
+        "KmsMasterKeyId": "alias/aws/sns"
+      }
     },
     "Email": {
       "Type": "AWS::SNS::Subscription",
@@ -495,6 +515,27 @@
                   "Resource": {
                     "Fn::Sub": "arn:${AWS::Partition}:logs:${AWS::Region}:${AWS::AccountId}:log-group:/aws/lambda/*"
                   }
+                },
+                {
+                  "Effect": "Allow",
+                  "Action": [
+                    "kms:GenerateDataKey*",
+                    "kms:Decrypt"
+                  ],
+                  "Resource": "*",
+                  "Condition": {
+                    "StringEquals": {
+                      "kms:ViaService": {
+                        "Fn::Sub": "sns.${AWS::Region}.${AWS::URLSuffix}"
+                      },
+                      "kms:CallerAccount": {
+                        "Ref": "AWS::AccountId"
+                      }
+                    },
+                    "ForAnyValue:StringEquals": {
+                      "kms:ResourceAliases": "alias/aws/sns"
+                    }
+                  }
                 }
               ]
             }
@@ -517,7 +558,9 @@
           "S3Bucket": {
             "Ref": "ArtifactBucket"
           },
-          "S3Key": {"Ref": "ConsumerKey"}
+          "S3Key": {
+            "Ref": "ConsumerKey"
+          }
         },
         "Timeout": 90,
         "Environment": {
@@ -783,6 +826,40 @@
             }
           }
         ]
+      }
+    },
+    "ArchivePolicy": {
+      "Type": "AWS::S3::BucketPolicy",
+      "Properties": {
+        "Bucket": {
+          "Ref": "Archive"
+        },
+        "PolicyDocument": {
+          "Version": "2012-10-17",
+          "Statement": [
+            {
+              "Effect": "Deny",
+              "Principal": "*",
+              "Action": "s3:*",
+              "Resource": [
+                {
+                  "Fn::GetAtt": [
+                    "Archive",
+                    "Arn"
+                  ]
+                },
+                {
+                  "Fn::Sub": "${Archive.Arn}/*"
+                }
+              ],
+              "Condition": {
+                "Bool": {
+                  "aws:SecureTransport": "false"
+                }
+              }
+            }
+          ]
+        }
       }
     }
   }
