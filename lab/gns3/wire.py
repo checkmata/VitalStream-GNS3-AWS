@@ -1,6 +1,7 @@
 """Connect four Linux TAPs to four GNS3 UDP NIOs through a framed local pipe."""
 import argparse
 import os
+import re
 import socket
 import struct
 import subprocess
@@ -48,10 +49,21 @@ def guest(namespaces):
     import fcntl
     libc = ctypes.CDLL(None, use_errno=True)
     taps = []
-    for namespace in namespaces:
-        with open(f"/run/netns/{namespace}", "rb", buffering=0) as handle:
-            if libc.setns(handle.fileno(), 0) != 0:
+    if len(namespaces) != 2:
+        raise ValueError("Expected the hospital and cloud namespace names")
+    match = re.fullmatch(r"vs-h-([1-9][0-9]{0,9})", namespaces[0])
+    if not match:
+        raise ValueError("Invalid hospital namespace")
+    pid = int(match[1])
+    if namespaces[1] != f"vs-c-{pid}":
+        raise ValueError("Expected the cloud namespace of the same lab run")
+    for role in ("h", "c"):
+        fd = os.open(f"/run/netns/vs-{role}-{pid}", os.O_RDONLY | os.O_NOFOLLOW)
+        try:
+            if libc.setns(fd, 0) != 0:
                 raise OSError(ctypes.get_errno(), "setns")
+        finally:
+            os.close(fd)
         for name in (b"wan1", b"wan2"):
             fd = os.open("/dev/net/tun", os.O_RDWR)
             fcntl.ioctl(fd, 0x400454CA, struct.pack("16sH", name, 0x1002))
